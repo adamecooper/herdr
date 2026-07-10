@@ -19,7 +19,12 @@ fn keybind_label(bindings: &crate::config::ActionKeybinds) -> String {
     bindings.label().unwrap_or_else(|| "unset".to_string())
 }
 
-fn render_bottom_bar(frame: &mut Frame, area: Rect, line: Line<'_>, bg: ratatui::style::Color) {
+pub(super) fn render_bottom_bar(
+    frame: &mut Frame,
+    area: Rect,
+    line: Line<'_>,
+    bg: ratatui::style::Color,
+) {
     frame.render_widget(Clear, area);
     let buf = frame.buffer_mut();
     for x in area.x..area.x + area.width {
@@ -145,6 +150,7 @@ pub(super) fn render_navigate_overlay(app: &AppState, frame: &mut Frame, area: R
     let close_pane = prefix_rhs_label(&kb.close_pane);
     let zoom = prefix_rhs_label(&kb.zoom);
     let resize = prefix_rhs_label(&kb.resize_mode);
+    let display_panes = prefix_rhs_label(&kb.display_panes);
     let help = prefix_rhs_label(&kb.help);
     let settings = prefix_rhs_label(&kb.settings);
     let goto = prefix_rhs_label(&kb.goto);
@@ -177,6 +183,8 @@ pub(super) fn render_navigate_overlay(app: &AppState, frame: &mut Frame, area: R
         Span::styled(" zoom  ", dim),
         Span::styled(resize, key),
         Span::styled(" resize  ", dim),
+        Span::styled(display_panes, key),
+        Span::styled(" panes  ", dim),
         Span::styled(help, key),
         Span::styled(" keybinds  ", dim),
         Span::styled(settings, key),

@@ -1048,6 +1048,53 @@ impl App {
         }
     }
 
+    pub(crate) fn handle_display_panes_key_via_api(&mut self, raw_key: TerminalKey) {
+        let key = raw_key.as_key_event();
+        if key.code == KeyCode::Esc
+            || key.code == KeyCode::Enter
+            || self
+                .state
+                .keybinds
+                .display_panes
+                .matches_prefix_key(raw_key)
+            || self
+                .state
+                .keybinds
+                .display_panes
+                .matches_direct_key(raw_key)
+        {
+            self.leave_display_panes_mode();
+            return;
+        }
+
+        if !key.modifiers.is_empty() {
+            return;
+        }
+
+        let KeyCode::Char(selection) = key.code else {
+            return;
+        };
+        let Some(number) = crate::display_panes::pane_number_from_key(selection) else {
+            return;
+        };
+        let Some(ws_idx) = self.state.active else {
+            return;
+        };
+        // Resolve against the same on-screen panes the overlay numbered so the
+        // token a user sees always focuses the pane they see.
+        let Some(pane_id) = self
+            .state
+            .view
+            .pane_infos
+            .get(number.saturating_sub(1))
+            .map(|info| info.id)
+        else {
+            return;
+        };
+        self.focus_pane_internal_via_api(ws_idx, pane_id);
+        self.leave_display_panes_mode();
+    }
+
     pub(crate) fn handle_confirm_close_key_via_api(&mut self, key: KeyEvent) {
         match modal_action_from_key(&key, CONFIRM_CLOSE_ACTIONS) {
             Some(ModalAction::Confirm) => {
@@ -1340,6 +1387,66 @@ mod tests {
         );
 
         assert_eq!(state.mode, Mode::Terminal);
+    }
+
+    fn set_display_pane_infos(app: &mut App) {
+        app.state.view.pane_infos = app.state.workspaces[0]
+            .active_tab()
+            .unwrap()
+            .layout
+            .panes(Rect::new(0, 0, 80, 24));
+    }
+
+    #[test]
+    fn display_panes_key_focuses_pane_by_number() {
+        let mut app = app_with_test_workspaces(&["test"]);
+        let second_pane = app.state.workspaces[0].test_split(Direction::Horizontal);
+        set_display_pane_infos(&mut app);
+        app.open_display_panes_mode();
+        assert_eq!(app.state.mode, Mode::DisplayPanes);
+
+        app.handle_display_panes_key_via_api(TerminalKey::new(
+            KeyCode::Char('2'),
+            KeyModifiers::empty(),
+        ));
+
+        assert_eq!(app.state.mode, Mode::Terminal);
+        assert_eq!(app.state.workspaces[0].focused_pane_id(), Some(second_pane));
+    }
+
+    #[test]
+    fn display_panes_key_uses_renumbered_positions_after_close() {
+        let mut app = app_with_test_workspaces(&["test"]);
+        {
+            let ws = &mut app.state.workspaces[0];
+            let _ = ws.test_split(Direction::Horizontal);
+            let _ = ws.test_split(Direction::Horizontal);
+            let _ = ws.test_split(Direction::Horizontal);
+            let _ = ws.test_split(Direction::Horizontal);
+            let pane_ids = ws.active_tab().unwrap().layout.pane_ids();
+            for pane_id in pane_ids.iter().take(3) {
+                assert!(!ws.close_pane(*pane_id));
+            }
+        }
+        let remaining = app.state.workspaces[0]
+            .active_tab()
+            .unwrap()
+            .layout
+            .pane_ids();
+        assert_eq!(remaining.len(), 2);
+        set_display_pane_infos(&mut app);
+
+        app.open_display_panes_mode();
+        app.handle_display_panes_key_via_api(TerminalKey::new(
+            KeyCode::Char('2'),
+            KeyModifiers::empty(),
+        ));
+
+        assert_eq!(app.state.mode, Mode::Terminal);
+        assert_eq!(
+            app.state.workspaces[0].focused_pane_id(),
+            Some(remaining[1])
+        );
     }
 
     #[test]

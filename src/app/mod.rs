@@ -128,6 +128,7 @@ pub struct App {
     pub(crate) selection_autoscroll_deadline: Option<Instant>,
     pub(crate) selection_highlight_clear_deadline: Option<Instant>,
     pub(crate) session_save_deadline: Option<Instant>,
+    pub(crate) display_panes_deadline: Option<Instant>,
     pub(crate) session_save_thread: Option<std::thread::JoinHandle<()>>,
     pub(crate) persist_pane_history: bool,
     pub(crate) last_render_at: Option<Instant>,
@@ -720,6 +721,7 @@ impl App {
             agent_metadata_deadline: None,
             pending_agent_resume_deadline: None,
             session_save_deadline: None,
+            display_panes_deadline: None,
             session_save_thread: None,
             selection_autoscroll_deadline: None,
             selection_highlight_clear_deadline: None,
@@ -1656,6 +1658,9 @@ impl App {
             Mode::Resize => {
                 self.handle_resize_key_via_api(key);
             }
+            Mode::DisplayPanes => {
+                self.handle_display_panes_key_via_api(key);
+            }
             Mode::ConfirmClose => {
                 self.handle_confirm_close_key_via_api(key_event);
             }
@@ -1852,6 +1857,7 @@ mod tests {
             Mode::Navigator,
             Mode::Copy,
             Mode::Resize,
+            Mode::DisplayPanes,
             Mode::ConfirmClose,
             Mode::ConfirmRemoveWorktree,
             Mode::ContextMenu,

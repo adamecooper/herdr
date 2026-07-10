@@ -247,6 +247,18 @@ impl App {
         }
 
         if self
+            .display_panes_deadline
+            .is_some_and(|deadline| now >= deadline)
+        {
+            if self.state.mode == crate::app::state::Mode::DisplayPanes {
+                self.leave_display_panes_mode();
+                changed = true;
+            } else {
+                self.display_panes_deadline = None;
+            }
+        }
+
+        if self
             .next_animation_tick
             .is_some_and(|deadline| now >= deadline)
         {
@@ -564,6 +576,7 @@ impl App {
             self.agent_metadata_deadline,
             self.pending_agent_resume_deadline,
             self.session_save_deadline,
+            self.display_panes_deadline,
             self.selection_autoscroll_deadline,
             self.selection_highlight_clear_deadline,
             render_deadline,

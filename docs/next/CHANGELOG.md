@@ -4,6 +4,7 @@
 
 ### Added
 - Copy mode now supports literal smart-case search with `/` and `?`, repeating with `n` and `N`, match highlighting, and tmux-style cross-line `w`/`b`/`e` word motions. (#1230)
+- Added a tmux-style display-panes overlay at `prefix+.` that labels each on-screen pane with a number (`1-9` then `a-z`) and focuses the pane when its key is pressed; the overlay auto-dismisses after a short timeout.
 
 ### Fixed
 - `herdr --remote` now installs remote helper binaries without routing the binary stream through a multiline `/bin/sh -c` command, fixing installs for non-POSIX login shells such as xonsh. (#1203, thanks @nhumrich)

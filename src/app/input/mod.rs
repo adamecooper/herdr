@@ -95,6 +95,7 @@ impl App {
                 Mode::OpenExistingWorktree => self.handle_worktree_open_key(key_event),
                 Mode::ConfirmRemoveWorktree => self.handle_worktree_remove_key(key_event),
                 Mode::Resize => self.handle_resize_key_via_api(key),
+                Mode::DisplayPanes => self.handle_display_panes_key_via_api(key),
                 Mode::ConfirmClose => self.handle_confirm_close_key_via_api(key_event),
                 Mode::ContextMenu => {
                     self.handle_context_menu_key_via_api(key_event);
@@ -284,7 +285,10 @@ impl App {
             );
             if !right_button
                 && intentional_pane_press
-                && matches!(self.state.mode, Mode::Terminal | Mode::Resize)
+                && matches!(
+                    self.state.mode,
+                    Mode::Terminal | Mode::Resize | Mode::DisplayPanes
+                )
             {
                 if let (Some(ws_idx), Some(info)) = (
                     self.state.active,

@@ -382,6 +382,7 @@ impl App {
                 leave_navigate_mode(&mut self.state);
             }
             NavigateAction::EnterResizeMode => self.state.mode = Mode::Resize,
+            NavigateAction::EnterDisplayPanesMode => self.open_display_panes_mode(),
             NavigateAction::ToggleSidebar => {
                 self.state.sidebar_collapsed = !self.state.sidebar_collapsed;
                 leave_navigate_mode(&mut self.state);
@@ -493,6 +494,24 @@ impl App {
                 insert_index: insert_idx,
             },
         );
+    }
+
+    pub(crate) fn open_display_panes_mode(&mut self) {
+        if self.state.active.is_none() {
+            return;
+        }
+        self.state.mode = Mode::DisplayPanes;
+        self.display_panes_deadline =
+            Some(std::time::Instant::now() + crate::display_panes::DISPLAY_PANES_DURATION);
+    }
+
+    pub(crate) fn leave_display_panes_mode(&mut self) {
+        self.display_panes_deadline = None;
+        self.state.mode = if self.state.active.is_some() {
+            Mode::Terminal
+        } else {
+            Mode::Navigate
+        };
     }
 
     pub(crate) fn focus_pane_internal_via_api(
@@ -1312,6 +1331,7 @@ pub(crate) enum NavigateAction {
     CopyMode,
     Zoom,
     EnterResizeMode,
+    EnterDisplayPanesMode,
     ToggleSidebar,
     CyclePaneNext,
     CyclePanePrevious,
@@ -1448,6 +1468,7 @@ fn non_indexed_action_for_key(
         (&kb.close_pane, NavigateAction::ClosePane),
         (&kb.zoom, NavigateAction::Zoom),
         (&kb.resize_mode, NavigateAction::EnterResizeMode),
+        (&kb.display_panes, NavigateAction::EnterDisplayPanesMode),
         (&kb.toggle_sidebar, NavigateAction::ToggleSidebar),
         (&kb.reload_config, NavigateAction::ReloadConfig),
         (
@@ -1679,6 +1700,7 @@ pub(super) fn execute_navigate_action_in_context(
             leave_navigate_mode(state);
         }
         NavigateAction::EnterResizeMode => state.mode = Mode::Resize,
+        NavigateAction::EnterDisplayPanesMode => state.mode = Mode::DisplayPanes,
         NavigateAction::ToggleSidebar => {
             state.sidebar_collapsed = !state.sidebar_collapsed;
             leave_navigate_mode(state);
@@ -2128,6 +2150,17 @@ mod tests {
         );
 
         assert_eq!(state.mode, Mode::Resize);
+    }
+
+    #[test]
+    fn display_panes_prefix_binding_maps_to_enter_display_panes_mode() {
+        let state = state_with_workspaces(&["test"]);
+        let action = action_for_key(
+            &state,
+            TerminalKey::new(KeyCode::Char('.'), KeyModifiers::empty()),
+            BindingDispatch::Prefix,
+        );
+        assert_eq!(action, Some(NavigateAction::EnterDisplayPanesMode));
     }
 
     #[test]
