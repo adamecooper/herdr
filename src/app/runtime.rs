@@ -250,14 +250,11 @@ impl App {
             .display_panes_deadline
             .is_some_and(|deadline| now >= deadline)
         {
-            self.display_panes_deadline = None;
             if self.state.mode == crate::app::state::Mode::DisplayPanes {
-                self.state.mode = if self.state.active.is_some() {
-                    crate::app::state::Mode::Terminal
-                } else {
-                    crate::app::state::Mode::Navigate
-                };
+                self.leave_display_panes_mode();
                 changed = true;
+            } else {
+                self.display_panes_deadline = None;
             }
         }
 

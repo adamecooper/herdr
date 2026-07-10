@@ -1080,10 +1080,15 @@ impl App {
         let Some(ws_idx) = self.state.active else {
             return;
         };
-        let Some(ws) = self.state.workspaces.get(ws_idx) else {
-            return;
-        };
-        let Some(pane_id) = crate::display_panes::pane_id_for_display_number(ws, number) else {
+        // Resolve against the same on-screen panes the overlay numbered so the
+        // token a user sees always focuses the pane they see.
+        let Some(pane_id) = self
+            .state
+            .view
+            .pane_infos
+            .get(number.saturating_sub(1))
+            .map(|info| info.id)
+        else {
             return;
         };
         self.focus_pane_internal_via_api(ws_idx, pane_id);
@@ -1384,10 +1389,19 @@ mod tests {
         assert_eq!(state.mode, Mode::Terminal);
     }
 
+    fn set_display_pane_infos(app: &mut App) {
+        app.state.view.pane_infos = app.state.workspaces[0]
+            .active_tab()
+            .unwrap()
+            .layout
+            .panes(Rect::new(0, 0, 80, 24));
+    }
+
     #[test]
     fn display_panes_key_focuses_pane_by_number() {
         let mut app = app_with_test_workspaces(&["test"]);
         let second_pane = app.state.workspaces[0].test_split(Direction::Horizontal);
+        set_display_pane_infos(&mut app);
         app.open_display_panes_mode();
         assert_eq!(app.state.mode, Mode::DisplayPanes);
 
@@ -1403,17 +1417,24 @@ mod tests {
     #[test]
     fn display_panes_key_uses_renumbered_positions_after_close() {
         let mut app = app_with_test_workspaces(&["test"]);
-        let ws = &mut app.state.workspaces[0];
-        let _ = ws.test_split(Direction::Horizontal);
-        let _ = ws.test_split(Direction::Horizontal);
-        let _ = ws.test_split(Direction::Horizontal);
-        let _ = ws.test_split(Direction::Horizontal);
-        let pane_ids = crate::display_panes::active_tab_pane_ids(ws);
-        for pane_id in pane_ids.iter().take(3) {
-            assert!(!ws.close_pane(*pane_id));
+        {
+            let ws = &mut app.state.workspaces[0];
+            let _ = ws.test_split(Direction::Horizontal);
+            let _ = ws.test_split(Direction::Horizontal);
+            let _ = ws.test_split(Direction::Horizontal);
+            let _ = ws.test_split(Direction::Horizontal);
+            let pane_ids = ws.active_tab().unwrap().layout.pane_ids();
+            for pane_id in pane_ids.iter().take(3) {
+                assert!(!ws.close_pane(*pane_id));
+            }
         }
-        let remaining = crate::display_panes::active_tab_pane_ids(ws);
+        let remaining = app.state.workspaces[0]
+            .active_tab()
+            .unwrap()
+            .layout
+            .pane_ids();
         assert_eq!(remaining.len(), 2);
+        set_display_pane_infos(&mut app);
 
         app.open_display_panes_mode();
         app.handle_display_panes_key_via_api(TerminalKey::new(
@@ -1422,7 +1443,10 @@ mod tests {
         ));
 
         assert_eq!(app.state.mode, Mode::Terminal);
-        assert_eq!(app.state.workspaces[0].focused_pane_id(), Some(remaining[1]));
+        assert_eq!(
+            app.state.workspaces[0].focused_pane_id(),
+            Some(remaining[1])
+        );
     }
 
     #[test]

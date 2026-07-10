@@ -11,7 +11,10 @@ use crate::ui::text::display_width_u16;
 
 pub(super) fn render_display_panes_on_panes(app: &AppState, frame: &mut Frame) {
     for (index, info) in app.view.pane_infos.iter().enumerate() {
-        let label = (index + 1).to_string();
+        let Some(label_char) = crate::display_panes::display_key_for_index(index) else {
+            continue;
+        };
+        let label = label_char.to_string();
         let label_width = display_width_u16(&label);
         let area = info.inner_rect;
         if area.width < label_width || area.height == 0 {
