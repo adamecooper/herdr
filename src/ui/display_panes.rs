@@ -10,18 +10,8 @@ use crate::ui::menus::render_bottom_bar;
 use crate::ui::text::display_width_u16;
 
 pub(super) fn render_display_panes_on_panes(app: &AppState, frame: &mut Frame) {
-    let Some(ws_idx) = app.active else {
-        return;
-    };
-    let Some(ws) = app.workspaces.get(ws_idx) else {
-        return;
-    };
-
-    for info in &app.view.pane_infos {
-        let Some(number) = ws.public_pane_number(info.id) else {
-            continue;
-        };
-        let label = number.to_string();
+    for (index, info) in app.view.pane_infos.iter().enumerate() {
+        let label = (index + 1).to_string();
         let label_width = display_width_u16(&label);
         let area = info.inner_rect;
         if area.width < label_width || area.height == 0 {

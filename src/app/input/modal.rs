@@ -1083,7 +1083,7 @@ impl App {
         let Some(ws) = self.state.workspaces.get(ws_idx) else {
             return;
         };
-        let Some(pane_id) = crate::display_panes::pane_id_for_public_number(ws, number) else {
+        let Some(pane_id) = crate::display_panes::pane_id_for_display_number(ws, number) else {
             return;
         };
         self.focus_pane_internal_via_api(ws_idx, pane_id);
@@ -1398,6 +1398,31 @@ mod tests {
 
         assert_eq!(app.state.mode, Mode::Terminal);
         assert_eq!(app.state.workspaces[0].focused_pane_id(), Some(second_pane));
+    }
+
+    #[test]
+    fn display_panes_key_uses_renumbered_positions_after_close() {
+        let mut app = app_with_test_workspaces(&["test"]);
+        let ws = &mut app.state.workspaces[0];
+        let _ = ws.test_split(Direction::Horizontal);
+        let _ = ws.test_split(Direction::Horizontal);
+        let _ = ws.test_split(Direction::Horizontal);
+        let _ = ws.test_split(Direction::Horizontal);
+        let pane_ids = crate::display_panes::active_tab_pane_ids(ws);
+        for pane_id in pane_ids.iter().take(3) {
+            assert!(!ws.close_pane(*pane_id));
+        }
+        let remaining = crate::display_panes::active_tab_pane_ids(ws);
+        assert_eq!(remaining.len(), 2);
+
+        app.open_display_panes_mode();
+        app.handle_display_panes_key_via_api(TerminalKey::new(
+            KeyCode::Char('2'),
+            KeyModifiers::empty(),
+        ));
+
+        assert_eq!(app.state.mode, Mode::Terminal);
+        assert_eq!(app.state.workspaces[0].focused_pane_id(), Some(remaining[1]));
     }
 
     #[test]
