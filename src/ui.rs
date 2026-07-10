@@ -6,6 +6,7 @@ use ratatui::{
 };
 
 mod dialogs;
+mod display_panes;
 mod keybind_help;
 mod menus;
 mod mobile;
@@ -25,6 +26,7 @@ use self::dialogs::{
     render_confirm_close_overlay, render_new_linked_worktree_overlay,
     render_open_existing_worktree_overlay, render_remove_worktree_overlay, render_rename_overlay,
 };
+use self::display_panes::{render_display_panes_on_panes, render_display_panes_overlay};
 use self::keybind_help::render_keybind_help_overlay;
 use self::menus::{
     render_context_menu, render_copy_mode_overlay, render_global_launcher_menu,
@@ -435,6 +437,10 @@ pub fn render_with_runtime_registry(
         Mode::Prefix => render_prefix_overlay(app, frame, terminal_area),
         Mode::Copy => render_copy_mode_overlay(app, frame, terminal_area),
         Mode::Resize => render_resize_overlay(app, frame, terminal_area),
+        Mode::DisplayPanes => {
+            render_display_panes_on_panes(app, frame);
+            render_display_panes_overlay(app, frame, terminal_area);
+        }
         Mode::ConfirmClose => render_confirm_close_overlay(app, frame, terminal_area),
         Mode::ContextMenu => {
             render_context_menu(app, frame);

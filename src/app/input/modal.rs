@@ -1048,6 +1048,48 @@ impl App {
         }
     }
 
+    pub(crate) fn handle_display_panes_key_via_api(&mut self, raw_key: TerminalKey) {
+        let key = raw_key.as_key_event();
+        if key.code == KeyCode::Esc
+            || key.code == KeyCode::Enter
+            || self
+                .state
+                .keybinds
+                .display_panes
+                .matches_prefix_key(raw_key)
+            || self
+                .state
+                .keybinds
+                .display_panes
+                .matches_direct_key(raw_key)
+        {
+            self.leave_display_panes_mode();
+            return;
+        }
+
+        if !key.modifiers.is_empty() {
+            return;
+        }
+
+        let KeyCode::Char(selection) = key.code else {
+            return;
+        };
+        let Some(number) = crate::display_panes::pane_number_from_key(selection) else {
+            return;
+        };
+        let Some(ws_idx) = self.state.active else {
+            return;
+        };
+        let Some(ws) = self.state.workspaces.get(ws_idx) else {
+            return;
+        };
+        let Some(pane_id) = crate::display_panes::pane_id_for_public_number(ws, number) else {
+            return;
+        };
+        self.focus_pane_internal_via_api(ws_idx, pane_id);
+        self.leave_display_panes_mode();
+    }
+
     pub(crate) fn handle_confirm_close_key_via_api(&mut self, key: KeyEvent) {
         match modal_action_from_key(&key, CONFIRM_CLOSE_ACTIONS) {
             Some(ModalAction::Confirm) => {
@@ -1340,6 +1382,22 @@ mod tests {
         );
 
         assert_eq!(state.mode, Mode::Terminal);
+    }
+
+    #[test]
+    fn display_panes_key_focuses_pane_by_number() {
+        let mut app = app_with_test_workspaces(&["test"]);
+        let second_pane = app.state.workspaces[0].test_split(Direction::Horizontal);
+        app.open_display_panes_mode();
+        assert_eq!(app.state.mode, Mode::DisplayPanes);
+
+        app.handle_display_panes_key_via_api(TerminalKey::new(
+            KeyCode::Char('2'),
+            KeyModifiers::empty(),
+        ));
+
+        assert_eq!(app.state.mode, Mode::Terminal);
+        assert_eq!(app.state.workspaces[0].focused_pane_id(), Some(second_pane));
     }
 
     #[test]

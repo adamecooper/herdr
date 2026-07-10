@@ -64,6 +64,7 @@ mod cli;
 mod client;
 mod config;
 mod detect;
+mod display_panes;
 mod events;
 mod ghostty;
 mod handoff_runtime;
@@ -170,6 +171,7 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # help = "prefix+?"
 # settings = "prefix+s"
 # detach = "prefix+q"
+# display_panes = "prefix+."
 # reload_config = "prefix+shift+r"
 # open_notification_target = "prefix+o"
 # workspace_picker = "prefix+w"

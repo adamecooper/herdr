@@ -129,6 +129,7 @@ impl AppState {
                 Mode::Terminal
                     | Mode::Navigate
                     | Mode::Resize
+                    | Mode::DisplayPanes
                     | Mode::GlobalMenu
                     | Mode::KeybindHelp
             );
@@ -1121,7 +1122,10 @@ impl AppState {
         }
 
         if self.mode != Mode::Navigate {
-            if !matches!(self.mode, Mode::Terminal | Mode::Resize) {
+            if !matches!(
+                self.mode,
+                Mode::Terminal | Mode::Resize | Mode::DisplayPanes
+            ) {
                 return MobileMouseResult::Ignored;
             }
             if rect_contains(self.view.mobile_menu_hit_area, mouse.column, mouse.row) {
